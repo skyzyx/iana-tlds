@@ -10,7 +10,7 @@ on:
     branches:
       - main
   schedule:
-      # https://crontab.guru/#41_9_*_*_6
+    # https://crontab.guru/#41_9_*_*_6
     - cron: "41 9 * * 6"
 
 permissions:
@@ -19,18 +19,20 @@ permissions:
 jobs:
   docker:
     permissions:
-      contents: write  # for Git to git push
+      contents: write # for Git to git push
     timeout-minutes: 2
     runs-on: ubuntu-latest
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
       - name: Checkout the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build the container and run the generator
         run: docker compose up
