@@ -68,14 +68,15 @@ fetch:
 .PHONY: tidy
 ## tidy: [build] Updates go.mod and downloads dependencies.
 tidy:
-	$(GO) mod tidy -go=1.17 -v
+	$(GO) mod tidy -go=1.27 -v
 	$(GO) mod download -x
 	$(GO) get -v ./...
 
 .PHONY: generate
 ## generate: [build] Reads the raw list and generates a UTF-8 JSON document.
 generate:
-	go run main.go | tee tlds.json
+	go run tlds.go | tee tlds.json
+	go run -tags realistic tlds-realistic.go | tee tlds-realistic.json
 
 .PHONY: build
 ## build: [build]* Compiles the final artifacts.

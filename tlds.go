@@ -15,6 +15,9 @@ import (
 
 const (
 	filename = "tlds-alpha-by-domain.txt"
+
+	// Each punycode TLD is emitted twice: once as-is, once as Unicode.
+	maxFormsPerTLD = 2
 )
 
 var (
@@ -32,18 +35,23 @@ func main() {
 
 	tldsRaw = tldsRaw[1 : len(tldsRaw)-1]
 
-	tldsRaw = mapper(tldsRaw, func(s string) string {
+	tlds := make([]string, 0, len(tldsRaw)*maxFormsPerTLD)
+
+	for _, s := range tldsRaw {
 		s = strings.ToLower(s)
+		tlds = append(tlds, s)
 
 		if isPunyCode(s) {
-			s, err = puny.ToUnicode(s)
-			if err != nil {
-				log.Fatal(err)
+			u, e := puny.ToUnicode(s)
+			if e != nil {
+				log.Fatal(e)
 			}
-		}
 
-		return s
-	})
+			tlds = append(tlds, u)
+		}
+	}
+
+	tldsRaw = tlds
 
 	sort.Strings(tldsRaw)
 
@@ -53,16 +61,6 @@ func main() {
 	}
 
 	fmt.Println(string(b))
-}
-
-func mapper(vs []string, f func(string) string) []string {
-	vsm := make([]string, len(vs))
-
-	for i, v := range vs {
-		vsm[i] = f(v)
-	}
-
-	return vsm
 }
 
 func isPunyCode(str string) bool {
