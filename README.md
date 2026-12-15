@@ -19,7 +19,7 @@ The files are re-generated weekly on Saturday at 9:41am UTC.
 * Docker Engine + Docker Compose (both come with Docker Desktop)
 
 ```bash
-docker compose up
+docker compose up --build --exit-code-from builder
 ```
 
 ## Local Development
@@ -27,6 +27,7 @@ docker compose up
 * Go (run the generator)
 * wget (download the data from IANA)
 * make (facilitate simple build steps)
+* jq (validate generated lists before replacing them)
 * Node.js (for running `markdownlint`)
 
 View all available tasks:

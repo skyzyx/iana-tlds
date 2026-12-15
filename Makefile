@@ -63,7 +63,7 @@ install-deps-mac: _install-go-deps
 .PHONY: fetch
 ## fetch: [build] Fetches remote data that is required for building.
 fetch:
-	wget -qq https://data.iana.org/TLD/tlds-alpha-by-domain.txt
+	wget -qq -O tlds-alpha-by-domain.txt https://data.iana.org/TLD/tlds-alpha-by-domain.txt
 
 .PHONY: tidy
 ## tidy: [build] Updates go.mod and downloads dependencies.
@@ -75,12 +75,25 @@ tidy:
 .PHONY: generate
 ## generate: [build] Reads the raw list and generates a UTF-8 JSON document.
 generate:
-	go run tlds.go | tee tlds.json
-	go run -tags realistic tlds-realistic.go | tee tlds-realistic.json
+	@set -eu; \
+		tmp=$$(mktemp -d ./.tlds-refresh.XXXXXX); \
+		trap 'rm -rf "$$tmp"' EXIT; \
+		trap 'exit 1' HUP INT TERM; \
+		$(GO) run tlds.go > "$$tmp/tlds.json"; \
+		$(GO) run -tags realistic tlds-realistic.go > "$$tmp/tlds-realistic.json"; \
+		for file in tlds.json tlds-realistic.json; do \
+			if ! jq -es 'length == 1 and (.[0] | type == "array" and length > 0 and all(.[]; type == "string" and length > 0))' "$$tmp/$$file" > /dev/null; then \
+				printf 'Refusing to replace TLD lists: invalid or empty %s\n' "$$file" >&2; \
+				exit 1; \
+			fi; \
+		done; \
+		mv "$$tmp/tlds.json" "$$tmp/tlds-realistic.json" .
 
 .PHONY: build
 ## build: [build]* Compiles the final artifacts.
-build: fetch generate clean-files
+build: fetch
+	$(MAKE) generate
+	$(MAKE) clean-files
 
 #-------------------------------------------------------------------------------
 # Clean
