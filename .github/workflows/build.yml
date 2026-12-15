@@ -20,7 +20,7 @@ jobs:
   docker:
     permissions:
       contents: write # for Git to git push
-    timeout-minutes: 2
+    timeout-minutes: 5
     runs-on: ubuntu-latest
 
     steps:
@@ -34,16 +34,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test refresh failure handling
+        run: sh tests/refresh.sh
+
       - name: Build the container and run the generator
-        run: docker compose up
+        run: docker compose up --build --exit-code-from builder
 
       - name: Git config
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           git config --global user.name "Ryan Parman (Automated)"
           git config --global user.email "ryan@ryanparman.com"
           git pull --rebase --autostash
 
       - name: Git commit
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           if [[ "$(git status -sb | wc -l)" == "1" ]]; then
             echo "No changes to commit."
